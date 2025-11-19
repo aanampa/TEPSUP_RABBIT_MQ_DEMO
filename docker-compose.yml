@@ -1,0 +1,44 @@
+services:
+  # 1. Base de Datos PostgreSQL
+  db:
+    image: postgres:14-alpine
+    container_name: postgres_db
+    environment:
+      POSTGRES_DB: estudiantesdb
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+    ports:
+      # Mapeo de puerto alternativo: 5433 (host) -> 5432 (container)
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  # 2. Broker de Mensajes RabbitMQ
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: rabbitmq_broker
+    ports:
+      # Mapeo de puerto alternativo: 5673 (host) -> 5672 (container) para AMQP
+      - "5673:5672"
+      # Mapeo de puerto alternativo: 15673 (host) -> 15672 (container) para la UI de management
+      - "15673:15672"
+
+  # 3. Aplicación Spring Boot
+  app:
+    build: .
+    container_name: spring_app
+    ports:
+      # Mapeo de puerto alternativo: 8081 (host) -> 8081 (container)
+      - "8081:8081"
+    depends_on:
+      - db
+      - rabbitmq
+    environment:
+      # Asegura que la app espere a que la DB y RabbitMQ estén listos
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/estudiantesdb
+      SPRING_RABBITMQ_HOST: rabbitmq
+    # Reinicia si falla
+    restart: always
+
+volumes:
+  postgres_data:
